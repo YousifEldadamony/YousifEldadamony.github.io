@@ -1,4 +1,4 @@
-# Yousif Eldadamony — dental CAD/CAM portfolio
+# Yousif Eldadamony — DIGITAL DENTIST / CAD DESIGNER & PLANNER
 
 Static HTML, CSS, and JavaScript hosted on GitHub Pages. There is no application
 backend, database, or API. Contact links open email and external profiles.

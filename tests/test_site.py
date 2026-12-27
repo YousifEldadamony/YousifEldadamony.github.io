@@ -92,7 +92,7 @@ class StaticChecks(unittest.TestCase):
             if path.is_file()
         ))
         for color in ("#060e1f", "#0b162c", "#38bdf8", "#1e6b99", "#1e4d6b",
-                      "#faf8f4", "#1c2430", "#0ea5e9"):
+                      "#faf8f4", "#1c2430", "#0876a7"):
             self.assertIn(color, css)
 
 
@@ -334,7 +334,7 @@ class BrowserChecks(unittest.TestCase):
         }""")
         self.assertEqual(light_palette["bg"], "#FAF8F4")
         self.assertEqual(light_palette["text"], "#1C2430")
-        self.assertEqual(light_palette["accent"], "#0EA5E9")
+        self.assertEqual(light_palette["accent"], "#0876A7")
         self.assertIn("#1E4D6B", light_palette["gradient"])
 
     def test_hero_button_hover_after_entrance(self):

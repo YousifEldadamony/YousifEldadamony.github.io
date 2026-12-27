@@ -19,12 +19,12 @@
 
 body.light-theme {
   color-scheme: light;
-  --accent: #0EA5E9;
-  --accent-rgb: 14, 165, 233;
+  --accent: #0876A7;
+  --accent-rgb: 8, 118, 167;
   --accent-gradient: linear-gradient(110deg, #1E4D6B 0%, #1E6B99 100%);
   --accent-contrast: #FFFFFF;
-  --focus-ring: #0EA5E9;
-  --link-hover: #0EA5E9;
+  --focus-ring: #0876A7;
+  --link-hover: #0876A7;
   --bg: #FAF8F4;
   --panel: #FFFFFF;
   --text: #1C2430;
@@ -702,7 +702,7 @@ h2 {
 
 .stacked-image figcaption {
   margin-bottom: 0.5rem;
-  color: var(--muted);
+  color: #B6C2D2;
   font-size: 0.85rem;
   font-weight: 700;
   text-transform: uppercase;

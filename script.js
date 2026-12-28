@@ -6,9 +6,19 @@
 
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    const updateThemeColor = () => {
+      themeColorMeta?.setAttribute(
+        "content",
+        document.body.classList.contains("light-theme") ? "#FAF8F4" : "#060E1F",
+      );
+    };
+    updateThemeColor();
+
     const themeToggle = document.querySelector(".theme-toggle");
     themeToggle?.addEventListener("click", () => {
       const lightThemeEnabled = document.body.classList.toggle("light-theme");
+      updateThemeColor();
       themeToggle.setAttribute("aria-pressed", String(lightThemeEnabled));
       themeToggle.setAttribute(
         "aria-label",

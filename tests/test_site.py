@@ -54,8 +54,7 @@ class StaticChecks(unittest.TestCase):
                 self.assertIn("alt", attrs)
                 self.assertGreater(int(attrs["width"]), 0)
                 self.assertGreater(int(attrs["height"]), 0)
-                if "brand-logo" not in attrs.get("class", ""):
-                    self.assertEqual(attrs.get("loading"), "lazy")
+                self.assertEqual(attrs.get("loading"), "lazy")
             if tag == "video":
                 self.assertEqual(attrs.get("preload"), "none")
                 self.assertTrue(attrs.get("aria-label"))
@@ -79,6 +78,22 @@ class StaticChecks(unittest.TestCase):
                 self.assertEqual(attrs.get("crossorigin"), "anonymous")
             if attrs.get("target") == "_blank":
                 self.assertIn("noopener", attrs.get("rel", "").split())
+
+    def test_professional_branding_and_palette(self):
+        html = (ROOT / "index.html").read_text()
+        css = (ROOT / "styles.css").read_text().lower()
+        self.assertIn("Yousif Eldadamony", html)
+        self.assertIn("Digital Dental CAD Designer &amp; Planner", html)
+        self.assertIn('href="Assets/favicon.png"', html)
+        self.assertIn("https://www.linkedin.com/in/yousifeldadamony", html)
+        self.assertFalse(any(
+            "logo" in path.stem.lower()
+            for path in (ROOT / "Assets").rglob("*")
+            if path.is_file()
+        ))
+        for color in ("#060e1f", "#0b162c", "#38bdf8", "#1e6b99", "#1e4d6b",
+                      "#faf8f4", "#1c2430", "#0876a7"):
+            self.assertIn(color, css)
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -144,6 +159,24 @@ class BrowserChecks(unittest.TestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 800})
                 self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+        self.page.set_viewport_size({"width": 320, "height": 800})
+        brand = self.page.locator(".brand").bounding_box()
+        nav_toggle = self.page.locator(".nav-toggle").bounding_box()
+        theme_toggle = self.page.locator(".theme-toggle").bounding_box()
+        brand_center = brand["y"] + brand["height"] / 2
+        self.assertLess(abs(brand_center - (nav_toggle["y"] + nav_toggle["height"] / 2)), 2)
+        self.assertLess(abs(brand_center - (theme_toggle["y"] + theme_toggle["height"] / 2)), 2)
+
+    def test_gallery_images_load(self):
+        images = self.page.locator("#gallery img")
+        self.assertGreater(images.count(), 0)
+        for image in images.all():
+            with self.subTest(src=image.get_attribute("src")):
+                image.scroll_into_view_if_needed()
+                self.page.wait_for_function(
+                    "(image) => image.complete && image.naturalWidth > 0",
+                    arg=image.element_handle(),
+                )
 
     def test_videos_do_not_download_before_playback(self):
         self.page.wait_for_timeout(500)
@@ -264,11 +297,64 @@ class BrowserChecks(unittest.TestCase):
     def test_theme_and_idempotent_initialization(self):
         self.page.evaluate((ROOT / "script.js").read_text())
         toggle = self.page.locator(".theme-toggle")
+        theme_color = self.page.locator('meta[name="theme-color"]')
+        self.assertEqual(theme_color.get_attribute("content"), "#060E1F")
         toggle.click()
         self.assertEqual(toggle.get_attribute("aria-pressed"), "true")
         self.assertIn("light-theme", self.page.locator("body").get_attribute("class"))
+        self.assertEqual(theme_color.get_attribute("content"), "#FAF8F4")
         toggle.click()
         self.assertEqual(toggle.get_attribute("aria-pressed"), "false")
+        self.assertEqual(theme_color.get_attribute("content"), "#060E1F")
+
+    def test_theme_color_initializes_from_active_theme(self):
+        page = self.context.new_page()
+        page.set_content("""
+          <meta name="theme-color" content="#060E1F">
+          <body class="light-theme">
+            <button class="theme-toggle" type="button"></button>
+          </body>
+        """)
+        page.evaluate((ROOT / "script.js").read_text())
+        self.assertEqual(
+            page.locator('meta[name="theme-color"]').get_attribute("content"),
+            "#FAF8F4",
+        )
+        page.close()
+
+    def test_branding_and_dark_light_palettes(self):
+        self.assertEqual(self.page.locator(".brand").inner_text().strip(), "Yousif Eldadamony")
+        self.assertEqual(self.page.locator(".brand img").count(), 0)
+
+        palette = self.page.evaluate("""() => {
+          const style = getComputedStyle(document.body);
+          return {
+            bg: style.getPropertyValue("--bg").trim(),
+            text: style.getPropertyValue("--text").trim(),
+            accent: style.getPropertyValue("--accent").trim(),
+            gradient: style.getPropertyValue("--accent-gradient").trim(),
+            buttonText: style.getPropertyValue("--accent-contrast").trim(),
+          };
+        }""")
+        self.assertEqual(palette["bg"], "#060E1F")
+        self.assertEqual(palette["text"], "#F8FAFC")
+        self.assertEqual(palette["accent"], "#38BDF8")
+        self.assertIn("#1E6B99", palette["gradient"])
+
+        self.page.locator(".theme-toggle").click()
+        light_palette = self.page.evaluate("""() => {
+          const style = getComputedStyle(document.body);
+          return {
+            bg: style.getPropertyValue("--bg").trim(),
+            text: style.getPropertyValue("--text").trim(),
+            accent: style.getPropertyValue("--accent").trim(),
+            gradient: style.getPropertyValue("--accent-gradient").trim(),
+          };
+        }""")
+        self.assertEqual(light_palette["bg"], "#FAF8F4")
+        self.assertEqual(light_palette["text"], "#1C2430")
+        self.assertEqual(light_palette["accent"], "#0876A7")
+        self.assertIn("#1E4D6B", light_palette["gradient"])
 
     def test_hero_button_hover_after_entrance(self):
         self.page.wait_for_timeout(900)

@@ -297,11 +297,30 @@ class BrowserChecks(unittest.TestCase):
     def test_theme_and_idempotent_initialization(self):
         self.page.evaluate((ROOT / "script.js").read_text())
         toggle = self.page.locator(".theme-toggle")
+        theme_color = self.page.locator('meta[name="theme-color"]')
+        self.assertEqual(theme_color.get_attribute("content"), "#060E1F")
         toggle.click()
         self.assertEqual(toggle.get_attribute("aria-pressed"), "true")
         self.assertIn("light-theme", self.page.locator("body").get_attribute("class"))
+        self.assertEqual(theme_color.get_attribute("content"), "#FAF8F4")
         toggle.click()
         self.assertEqual(toggle.get_attribute("aria-pressed"), "false")
+        self.assertEqual(theme_color.get_attribute("content"), "#060E1F")
+
+    def test_theme_color_initializes_from_active_theme(self):
+        page = self.context.new_page()
+        page.set_content("""
+          <meta name="theme-color" content="#060E1F">
+          <body class="light-theme">
+            <button class="theme-toggle" type="button"></button>
+          </body>
+        """)
+        page.evaluate((ROOT / "script.js").read_text())
+        self.assertEqual(
+            page.locator('meta[name="theme-color"]').get_attribute("content"),
+            "#FAF8F4",
+        )
+        page.close()
 
     def test_branding_and_dark_light_palettes(self):
         self.assertEqual(self.page.locator(".brand").inner_text().strip(), "Yousif Eldadamony")
